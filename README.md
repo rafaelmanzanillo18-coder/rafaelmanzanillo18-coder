@@ -1,16 +1,13 @@
-## Hi there 👋
+# Hi, I'm a Test Engineer exploring AI & Automation 👋
 
-<!--
-**rafaelmanzanillo18-coder/rafaelmanzanillo18-coder** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+I'm a Test Engineer II with experience in power electronics, systems validation, engineering troubleshooting, Python/C# automation, and API testing.
 
-Here are some ideas to get you started:
+I'm building practical projects focused on:
+- AI-assisted process improvement and workflow automation
+- Python scripting and automated testing
+- REST API testing and systems integration
+- Engineering data analysis and reporting
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+My goal is to combine hands-on engineering experience with software and AI tools to develop reliable, efficient, and measurable workflows.
+
+**Current focus:** Engineering Issue Triage Automation — my first public AI process automation portfolio project.
