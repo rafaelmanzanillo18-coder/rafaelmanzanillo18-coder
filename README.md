@@ -10,4 +10,3 @@ I'm building practical projects focused on:
 
 My goal is to combine hands-on engineering experience with software and AI tools to develop reliable, efficient, and measurable workflows.
 
-**Current focus:** Engineering Issue Triage Automation — my first public AI process automation portfolio project.
