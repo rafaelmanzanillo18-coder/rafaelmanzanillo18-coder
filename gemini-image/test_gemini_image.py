@@ -64,6 +64,34 @@ class GeminiImageTests(unittest.TestCase):
         with self.assertRaisesRegex(gemini_image.GeminiError, "SAFETY"):
             gemini_image.extract_images(resp)
 
+    def test_extension_follows_returned_format(self):
+        with TemporaryDirectory() as tmp, mock.patch(
+            "urllib.request.urlopen", return_value=FakeResponse(reply(image_part(mime="image/jpeg")))
+        ):
+            paths = gemini_image.generate("x", Path(tmp) / "fox.png", api_key="k")
+            self.assertEqual(paths[0].suffix, ".jpg")
+            self.assertTrue(paths[0].exists())
+
+    def test_bad_reply_and_write_failure_exit_cleanly(self):
+        cases = [
+            mock.patch("urllib.request.urlopen", return_value=FakeResponse(None)),
+            mock.patch("urllib.request.urlopen", side_effect=ConnectionResetError("reset")),
+        ]
+        bad_json = FakeResponse(None)
+        bad_json.read = lambda: b"<html>oops</html>"
+        cases.append(mock.patch("urllib.request.urlopen", return_value=bad_json))
+        cases.append(mock.patch("urllib.request.urlopen", return_value=FakeResponse(
+            reply({"inlineData": {"mimeType": "image/png", "data": "not base64!!"}}))))
+        for patch in cases:
+            with self.subTest(patch=patch), TemporaryDirectory() as tmp, patch, \
+                    mock.patch("sys.stderr"):
+                self.assertEqual(gemini_image.main(["x", "-o", str(Path(tmp) / "o.png")]), 1)
+        with TemporaryDirectory() as tmp, mock.patch(
+            "urllib.request.urlopen", return_value=FakeResponse(reply(image_part()))
+        ), mock.patch("pathlib.Path.write_bytes", side_effect=PermissionError(13, "denied")), \
+                mock.patch("sys.stderr"):
+            self.assertEqual(gemini_image.main(["x", "-o", str(Path(tmp) / "o.png")]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

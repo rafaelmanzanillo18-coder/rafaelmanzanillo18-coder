@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
+import http.client
 import json
 import mimetypes
 import os
@@ -54,7 +56,9 @@ def call_gemini(body: dict, model: str, api_key: str | None, timeout: float = 12
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            raw = resp.read()
+    except http.client.HTTPException as err:
+        raise GeminiError(f"Reading the Gemini API reply failed: {err!r}") from None
     except urllib.error.HTTPError as err:
         detail = err.read().decode("utf-8", "replace")
         try:
@@ -62,6 +66,13 @@ def call_gemini(body: dict, model: str, api_key: str | None, timeout: float = 12
         except (ValueError, KeyError, TypeError):
             pass
         raise GeminiError(f"Gemini API returned HTTP {err.code}: {detail}") from None
+    try:
+        reply = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        reply = None
+    if not isinstance(reply, dict):
+        raise GeminiError("Gemini API reply was not a JSON object.")
+    return reply
 
 
 def extract_images(response: dict) -> tuple[list[tuple[bytes, str]], list[str]]:
@@ -72,7 +83,11 @@ def extract_images(response: dict) -> tuple[list[tuple[bytes, str]], list[str]]:
             inline = part.get("inlineData") or part.get("inline_data")
             if inline and inline.get("data"):
                 mime = inline.get("mimeType") or inline.get("mime_type") or "image/png"
-                images.append((base64.b64decode(inline["data"]), mime))
+                try:
+                    data = base64.b64decode(inline["data"], validate=True)
+                except (binascii.Error, ValueError):
+                    raise GeminiError("Gemini API returned image data that is not valid base64.") from None
+                images.append((data, mime))
             elif part.get("text"):
                 texts.append(part["text"])
     if not images:
@@ -86,8 +101,12 @@ def extract_images(response: dict) -> tuple[list[tuple[bytes, str]], list[str]]:
 
 
 def output_paths(out: Path, count: int, mime: str) -> list[Path]:
-    """One path per image: out.png, or out-1.png, out-2.png ... for several."""
-    if not out.suffix:
+    """One path per image: out.png, or out-1.png, out-2.png ... for several.
+
+    The extension always matches the image format the API returned, so asking
+    for fox.png and getting JPEG bytes back saves fox.jpg.
+    """
+    if not out.suffix or mimetypes.guess_type(out.name)[0] != mime:
         out = out.with_suffix(mimetypes.guess_extension(mime) or ".png")
     if count == 1:
         return [out]
@@ -101,11 +120,20 @@ def generate(prompt: str, out: Path, model: str = DEFAULT_MODEL,
     images, texts = extract_images(response)
     for text in texts:
         print(text.strip(), file=sys.stderr)
-    paths = output_paths(out, len(images), images[0][1])
-    for path, (data, _) in zip(paths, images):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    return paths
+    saved = []
+    for (data, mime), path in zip(images, output_paths(out, len(images), images[0][1])):
+        path = path.with_suffix(output_paths(path, 1, mime)[0].suffix)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except OSError as err:
+            done = f" Saved before the failure: {', '.join(map(str, saved))}." if saved else ""
+            raise GeminiError(f"Could not write {path}: {err.strerror or err}.{done}") from None
+        saved.append(path)
+    if out.suffix and any(p.suffix != out.suffix for p in saved):
+        print("Note: the file extension was changed to match the image format the API returned.",
+              file=sys.stderr)
+    return saved
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -125,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
     try:
         paths = generate(args.prompt, Path(args.out), args.model, args.aspect_ratio, api_key)
-    except (GeminiError, urllib.error.URLError, TimeoutError) as err:
+    except (GeminiError, OSError) as err:  # URLError and TimeoutError are OSErrors
         print(f"Error: {err}", file=sys.stderr)
         return 1
     for path in paths:

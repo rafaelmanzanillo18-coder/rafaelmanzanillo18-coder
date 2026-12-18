@@ -24,7 +24,7 @@ python gemini-image/gemini_image.py "city skyline at dusk" -o skyline.png --aspe
 | Option | What it does |
 | --- | --- |
 | `prompt` | Text describing the image (required). |
-| `-o`, `--out` | Output file. Default `gemini-image.png`. If the model returns several images they are saved as `name-1.png`, `name-2.png`, ... |
+| `-o`, `--out` | Output file. Default `gemini-image.png`. If the model returns several images they are saved as `name-1.png`, `name-2.png`, ... The extension is changed to match the format the API returns (for example `.jpg` for JPEG). |
 | `-m`, `--model` | Image model. Default `gemini-2.5-flash-image`, or the `GEMINI_IMAGE_MODEL` environment variable. |
 | `-a`, `--aspect-ratio` | One of `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`. |
 
