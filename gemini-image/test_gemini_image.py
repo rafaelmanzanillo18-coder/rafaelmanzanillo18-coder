@@ -21,10 +21,13 @@ def image_part(data=PNG, mime="image/png"):
 
 
 class FakeResponse:
-    def __init__(self, payload):
+    def __init__(self, payload, content_type="application/json"):
         self.payload = payload
+        self.headers = {"Content-Type": content_type}
 
     def read(self):
+        if isinstance(self.payload, bytes):
+            return self.payload
         return json.dumps(self.payload).encode()
 
     def __enter__(self):
@@ -91,6 +94,37 @@ class GeminiImageTests(unittest.TestCase):
         ), mock.patch("pathlib.Path.write_bytes", side_effect=PermissionError(13, "denied")), \
                 mock.patch("sys.stderr"):
             self.assertEqual(gemini_image.main(["x", "-o", str(Path(tmp) / "o.png")]), 1)
+
+    def test_cloudflare_json_reply(self):
+        jpeg = b"\xff\xd8\xff\xe0fake"
+        payload = {"success": True, "result": {"image": base64.b64encode(jpeg).decode()}}
+        with TemporaryDirectory() as tmp, mock.patch(
+            "urllib.request.urlopen", return_value=FakeResponse(payload)
+        ) as urlopen:
+            paths = gemini_image.generate("a cat", Path(tmp) / "cat.png", api_key="tok",
+                                          provider="cloudflare", account_id="acc1")
+            self.assertEqual(paths, [Path(tmp) / "cat.jpg"])
+            self.assertEqual(paths[0].read_bytes(), jpeg)
+            req = urlopen.call_args[0][0]
+            self.assertEqual(req.get_header("Authorization"), "Bearer tok")
+            self.assertTrue(req.full_url.endswith(
+                "/accounts/acc1/ai/run/@cf/black-forest-labs/flux-1-schnell"))
+            self.assertEqual(json.loads(req.data), {"prompt": "a cat"})
+
+    def test_cloudflare_raw_image_reply(self):
+        with TemporaryDirectory() as tmp, mock.patch(
+            "urllib.request.urlopen", return_value=FakeResponse(PNG, "image/png")
+        ):
+            paths = gemini_image.generate("x", Path(tmp) / "o", provider="cloudflare",
+                                          account_id="a", model="@cf/some/sdxl")
+            self.assertEqual(paths[0].name, "o.png")
+
+    def test_cloudflare_needs_account_and_no_aspect_ratio(self):
+        with self.assertRaisesRegex(gemini_image.GeminiError, "CLOUDFLARE_ACCOUNT_ID"):
+            gemini_image.generate("x", Path("o.png"), provider="cloudflare")
+        with self.assertRaisesRegex(gemini_image.GeminiError, "aspect"):
+            gemini_image.generate("x", Path("o.png"), provider="cloudflare",
+                                  account_id="a", aspect_ratio="16:9")
 
 
 if __name__ == "__main__":
