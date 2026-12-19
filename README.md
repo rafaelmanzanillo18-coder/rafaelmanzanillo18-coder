@@ -1,24 +1,20 @@
-# Hi, I'm a Test Engineer exploring AI & Automation 👋
+Hi, I'm Rafael 👋
 
-I'm a **Test Engineer II** building practical projects in AI and automation.
+Test Engineer II with a background in power electronics and systems validation. I use Python, C# and AI tools to automate testing and engineering workflows, so they run reliably, take less manual effort and produce results you can measure.
 
-## 🧰 Experience
+🔧 What I do
+Test automation: Python and C# scripts and test suites for engineering systems
+API testing: REST API testing and systems integration
+AI process automation: using AI tools to take repetitive work out of engineering workflows
+Engineering data analysis: turning test data into clear reports
+🚀 Featured project
 
-- Power electronics
-- Systems validation
-- Engineering troubleshooting
-- Python and C# automation
-- API testing
+text-to-image-cli is a command-line tool that turns a text prompt into an image, using free Cloudflare Workers AI or the Gemini API. It uses only Python's standard library and has offline tests that run on every push through GitHub Actions.
 
-## 🚀 What I'm building
+🧰 Tools
 
-Practical projects focused on:
+Python · C# · REST APIs · unittest · GitHub Actions · Cloudflare Workers AI · Gemini API
 
-- **AI-assisted process improvement** and workflow automation
-- **Python scripting** and automated testing
-- **REST API testing** and systems integration
-- **Engineering data analysis** and reporting
+📫 Contact
 
-## 🎯 Goal
-
-Combine hands-on engineering experience with software and AI tools to develop reliable, efficient, and measurable workflows.
+LinkedIn · rafael.manzanillo18@gmail.com
